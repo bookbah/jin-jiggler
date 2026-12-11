@@ -12,6 +12,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             .set_manifest_file("assets/app.manifest")
             .set("ProductName", "Jin Jiggler")
             .set("FileDescription", "Jin Jiggler")
+            .set("LegalCopyright", "Copyright (c) 2026 bookbah")
             .compile()?;
     }
     Ok(())
