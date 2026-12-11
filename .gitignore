@@ -1,0 +1,11 @@
+# Build and portable package output
+/target/
+/dist/
+
+# Local documentation and design reviews
+/docs/
+/.impeccable/
+
+# Windows Explorer metadata
+Thumbs.db
+Desktop.ini

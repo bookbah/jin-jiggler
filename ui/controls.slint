@@ -1,0 +1,335 @@
+export global Colors {
+    out property <color> paper: #fbf8f1;
+    out property <color> ink: #282720;
+    out property <color> muted: #63594f;
+    out property <color> line: #d8cdbf;
+    out property <color> border: #ab9a86;
+    out property <color> rust: #974020;
+    out property <color> rust-hover: #853518;
+    out property <color> selected: #f2e0d2;
+    out property <color> hover: #f3ece2;
+}
+
+export component ControlSurface inherits Rectangle {
+    out property <bool> focused: keyboard.has-focus;
+    out property <bool> hovered: pointer.has-hover;
+    out property <bool> pressed: pointer.pressed;
+    callback activated();
+
+    forward-focus: keyboard;
+
+    pointer := TouchArea {
+        clicked => {
+            keyboard.focus();
+            root.activated();
+        }
+    }
+
+    keyboard := FocusScope {
+        width: 0px;
+        height: 0px;
+
+        key-pressed(event) => {
+            if (event.text == Key.Space || event.text == Key.Return) {
+                if (!event.repeat) {
+                    root.activated();
+                }
+                return accept;
+            }
+            reject
+        }
+    }
+}
+
+export component ModeGlyph inherits Path {
+    in property <int> mode;
+    viewbox-width: 20;
+    viewbox-height: 20;
+    stroke: Colors.ink;
+    stroke-width: 1.5px;
+    fill: transparent;
+    commands: root.mode == 0
+        ? "M 10 1 L 10 7 M 7.5 4.5 L 10 7 L 12.5 4.5 M 10 19 L 10 13 M 7.5 15.5 L 10 13 L 12.5 15.5 M 1 10 L 7 10 M 4.5 7.5 L 7 10 L 4.5 12.5 M 19 10 L 13 10 M 15.5 7.5 L 13 10 L 15.5 12.5"
+        : root.mode == 1
+            ? "M 1 10 L 19 10 M 5.8 5.5 L 1 10 L 5.8 14.5 M 14.2 5.5 L 19 10 L 14.2 14.5"
+            : "M 16.7 7.2 A 7 7 0 1 0 16.3 13.3 M 16.7 2.8 L 16.7 7.2 L 12.2 7.2";
+}
+
+export component Segment inherits ControlSurface {
+    in property <string> text;
+    in property <int> mode;
+    in property <bool> chosen;
+    in property <bool> first;
+    in property <bool> last;
+
+    preferred-width: 120px;
+    accessible-role: radio-button;
+    accessible-label: root.text;
+    accessible-checkable: true;
+    accessible-checked: root.chosen;
+    accessible-action-default => { root.activated(); }
+
+    border-top-left-radius: root.first ? 7px : 0px;
+    border-bottom-left-radius: root.first ? 7px : 0px;
+    border-top-right-radius: root.last ? 7px : 0px;
+    border-bottom-right-radius: root.last ? 7px : 0px;
+    border-width: root.focused ? 2px : root.chosen ? 1px : 0px;
+    border-color: Colors.rust;
+    background: root.chosen ? Colors.selected : root.hovered ? Colors.hover : transparent;
+
+    HorizontalLayout {
+        alignment: center;
+        spacing: 7px;
+        ModeGlyph {
+            mode: root.mode;
+            width: 17px;
+            height: 17px;
+            cross-axis-self-alignment: center;
+        }
+        Text {
+            text: root.text;
+            color: Colors.ink;
+            font-size: 13px;
+            font-weight: root.chosen ? 650 : 500;
+            vertical-alignment: center;
+        }
+    }
+}
+
+export component ValueSlider inherits Rectangle {
+    in property <string> label;
+    in property <int> minimum;
+    in property <int> maximum;
+    in property <int> step: 1;
+    in property <int> value;
+    callback chosen(int);
+
+    private property <length> inset: 8px;
+    private property <length> travel: max(1px, root.width - root.inset * 2);
+    private property <float> ratio: (root.value - root.minimum) / (root.maximum - root.minimum);
+
+    accessible-role: slider;
+    accessible-label: root.label;
+    accessible-value: root.value;
+    accessible-value-minimum: root.minimum;
+    accessible-value-maximum: root.maximum;
+    accessible-value-step: root.step;
+    accessible-action-increment => { root.update(root.value + root.step); }
+    accessible-action-decrement => { root.update(root.value - root.step); }
+    accessible-action-set-value(value) => {
+        if (value.is-float()) {
+            root.update(value.to-float());
+        }
+    }
+    forward-focus: keyboard;
+
+    function update(value: float) {
+        let snapped = root.minimum + round((value - root.minimum) / root.step) * root.step;
+        let next = max(root.minimum, min(root.maximum, snapped));
+        if (next != root.value) {
+            root.chosen(next);
+        }
+    }
+
+    function update-from-pointer() {
+        let percentage = (pointer.mouse-x - root.inset) / root.travel;
+        root.update(root.minimum + (root.maximum - root.minimum) * percentage);
+    }
+
+    Rectangle {
+        x: root.inset;
+        width: root.travel;
+        y: (root.height - self.height) / 2;
+        height: 4px;
+        border-radius: 2px;
+        background: #cfc2b5;
+    }
+
+    Rectangle {
+        x: root.inset;
+        width: max(0px, root.travel * clamp(root.ratio, 0.0, 1.0));
+        y: (root.height - self.height) / 2;
+        height: 4px;
+        border-radius: 2px;
+        background: Colors.rust;
+    }
+
+    Rectangle {
+        width: 15px;
+        height: 15px;
+        x: root.inset + root.travel * clamp(root.ratio, 0.0, 1.0) - self.width / 2;
+        y: (root.height - self.height) / 2;
+        border-radius: 8px;
+        border-width: keyboard.has-focus ? 2px : 1px;
+        border-color: keyboard.has-focus || pointer.has-hover ? Colors.rust : Colors.border;
+        background: pointer.pressed ? Colors.selected : #fffdf8;
+    }
+
+    pointer := TouchArea {
+        pointer-event(event) => {
+            if (event.kind == PointerEventKind.down && event.button == PointerEventButton.left) {
+                keyboard.focus();
+                root.update-from-pointer();
+            }
+        }
+        moved => {
+            if (self.pressed) {
+                root.update-from-pointer();
+            }
+        }
+    }
+
+    keyboard := FocusScope {
+        width: 0px;
+        height: 0px;
+
+        key-pressed(event) => {
+            if (event.text == Key.LeftArrow || event.text == Key.DownArrow) {
+                root.update(root.value - root.step);
+                return accept;
+            }
+            if (event.text == Key.RightArrow || event.text == Key.UpArrow) {
+                root.update(root.value + root.step);
+                return accept;
+            }
+            if (event.text == Key.Home || event.text == Key.End) {
+                root.update(event.text == Key.Home ? root.minimum : root.maximum);
+                return accept;
+            }
+            reject
+        }
+    }
+}
+
+export component LabeledToggle inherits ControlSurface {
+    in property <string> label;
+    in property <string> description;
+    in property <bool> checked;
+
+    accessible-role: switch;
+    accessible-label: root.label;
+    accessible-checkable: true;
+    accessible-checked: root.checked;
+    accessible-action-default => { root.activated(); }
+    border-color: Colors.rust;
+    border-width: root.focused ? 1px : 0px;
+    border-radius: 6px;
+
+    VerticalLayout {
+        x: 0px;
+        width: root.width - 56px;
+        height: root.height;
+        alignment: center;
+        spacing: 2px;
+
+        Text {
+            text: root.label;
+            font-size: 15px;
+            font-weight: 650;
+            color: Colors.ink;
+            accessible-role: none;
+        }
+
+        if root.description != "" : Text {
+            text: root.description;
+            font-size: 13px;
+            color: Colors.muted;
+            wrap: word-wrap;
+        }
+    }
+
+    Rectangle {
+        width: 45px;
+        height: 24px;
+        x: root.width - self.width;
+        y: (root.height - self.height) / 2;
+        border-radius: 12px;
+        background: root.checked ? (root.hovered ? Colors.rust-hover : Colors.rust) : #807367;
+
+        Rectangle {
+            width: 18px;
+            height: 18px;
+            y: 3px;
+            x: root.checked ? parent.width - self.width - 3px : 3px;
+            border-radius: 9px;
+            background: #fffdf8;
+        }
+    }
+}
+
+export component Keycap inherits Rectangle {
+    in property <string> text;
+    height: 28px;
+    border-width: 1px;
+    border-color: Colors.border;
+    border-radius: 5px;
+    background: #fffaf3;
+
+    Text {
+        text: root.text;
+        color: Colors.ink;
+        font-size: 13px;
+        font-weight: 600;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+}
+
+export component SecondaryButton inherits ControlSurface {
+    in property <string> text;
+
+    accessible-role: button;
+    accessible-label: root.text;
+    accessible-action-default => { root.activated(); }
+    border-radius: 6px;
+    border-width: root.focused ? 2px : 1px;
+    border-color: root.focused ? Colors.rust : Colors.border;
+    background: root.hovered || root.pressed ? Colors.selected : Colors.hover;
+
+    Text {
+        text: root.text;
+        color: Colors.rust;
+        font-size: 14px;
+        font-weight: 650;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+        accessible-role: none;
+    }
+}
+
+export component PrimaryButton inherits ControlSurface {
+    in property <string> text;
+    in property <bool> pausing;
+    in property <bool> show-icon: true;
+
+    accessible-role: button;
+    accessible-label: root.text;
+    accessible-action-default => { root.activated(); }
+    background: root.pressed ? #702b14 : root.hovered ? Colors.rust-hover : Colors.rust;
+    border-radius: 6px;
+    border-width: root.focused ? 2px : 0px;
+    border-color: #572713;
+
+    HorizontalLayout {
+        spacing: 10px;
+        alignment: center;
+        if root.show-icon : Path {
+            width: 16px;
+            height: 16px;
+            cross-axis-self-alignment: center;
+            viewbox-width: 20;
+            viewbox-height: 20;
+            fill: #fffaf6;
+            commands: root.pausing
+                ? "M 4 1 L 7.5 1 Q 8.5 1 8.5 2 L 8.5 18 Q 8.5 19 7.5 19 L 4 19 Q 3 19 3 18 L 3 2 Q 3 1 4 1 Z M 12.5 1 L 16 1 Q 17 1 17 2 L 17 18 Q 17 19 16 19 L 12.5 19 Q 11.5 19 11.5 18 L 11.5 2 Q 11.5 1 12.5 1 Z"
+                : "M 5 1.6 L 17 9.15 Q 18.4 10 17 10.85 L 5 18.4 Q 3.6 19.25 3.6 17.6 L 3.6 2.4 Q 3.6 .75 5 1.6 Z";
+        }
+        Text {
+            text: root.text;
+            color: #fffaf6;
+            font-size: 16px;
+            font-weight: 700;
+            vertical-alignment: center;
+        }
+    }
+}

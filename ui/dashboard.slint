@@ -1,0 +1,286 @@
+import { Colors, Keycap, LabeledToggle, PrimaryButton, Segment, ValueSlider } from "controls.slint";
+
+component SettingRow inherits HorizontalLayout {
+    in property <string> label;
+    in property <string> unit;
+    in property <int> minimum;
+    in property <int> maximum;
+    in property <int> step: 1;
+    in property <int> value;
+    callback chosen(int);
+
+    height: 41px;
+    spacing: 8px;
+
+    Text {
+        text: root.label;
+        width: 82px;
+        color: Colors.ink;
+        font-size: 15px;
+        font-weight: 650;
+        vertical-alignment: center;
+    }
+
+    ValueSlider {
+        label: root.label;
+        minimum: root.minimum;
+        maximum: root.maximum;
+        step: root.step;
+        value: root.value;
+        chosen(value) => { root.chosen(value); }
+    }
+
+    Text {
+        text: root.value + " " + root.unit;
+        width: 51px;
+        color: Colors.ink;
+        font-size: 15px;
+        horizontal-alignment: right;
+        vertical-alignment: center;
+    }
+}
+
+export component MainWindow inherits Window {
+    in property <int> mode: 0;
+    in property <int> interval: 30;
+    in property <int> distance: 2;
+    in property <bool> pause-on-activity: true;
+    in property <int> idle-delay;
+    in property <bool> hotkey-available: true;
+    in property <[string]> shortcut-keys;
+    in property <string> status: "Stopped";
+    in property <string> detail: "";
+    in property <string> notice: "";
+    in property <color> status-color: #81776e;
+    in property <bool> pulse-status: false;
+    in property <string> action: "Start";
+    in property <bool> pausing: false;
+
+    callback primary-action();
+    callback mode-chosen(int);
+    callback interval-chosen(int);
+    callback distance-chosen(int);
+    callback activity-toggled();
+    callback settings-requested();
+    callback about-requested();
+    callback exit-requested();
+
+    title: "Jin Jiggler";
+    icon: @image-url("../assets/jin-jiggler.png");
+    default-font-family: "Segoe UI";
+    background: Colors.paper;
+    width: 420px;
+    height: 375px;
+
+    MenuBar {
+        Menu {
+            title: "File";
+            MenuItem {
+                title: "Exit";
+                activated => { root.exit-requested(); }
+            }
+        }
+        Menu {
+            title: "Settings";
+            MenuItem {
+                title: "Open Settings…";
+                activated => { root.settings-requested(); }
+            }
+        }
+        Menu {
+            title: "Help";
+            MenuItem {
+                title: "About Jin Jiggler";
+                activated => { root.about-requested(); }
+            }
+        }
+    }
+
+    VerticalLayout {
+        padding-left: 15px;
+        padding-right: 15px;
+        padding-top: 3px;
+        padding-bottom: 10px;
+        spacing: 0px;
+        alignment: start;
+
+        HorizontalLayout {
+            height: 46px;
+            spacing: 9px;
+            Rectangle {
+                width: 11px;
+                height: 11px;
+                cross-axis-self-alignment: center;
+
+                Rectangle {
+                    width: root.pulse-status ? 23px : 11px;
+                    height: self.width;
+                    x: (parent.width - self.width) / 2;
+                    y: (parent.height - self.height) / 2;
+                    border-radius: self.width / 2;
+                    background: root.status-color.with-alpha(0.5);
+                    opacity: root.pulse-status ? 0.0 : 1.0;
+
+                    animate width, opacity {
+                        enabled: root.pulse-status;
+                        duration: 950ms;
+                        easing: ease-in-out;
+                        iteration-count: -1;
+                        direction: alternate;
+                    }
+                }
+
+                Rectangle {
+                    width: parent.width;
+                    height: parent.height;
+                    border-radius: self.width / 2;
+                    background: root.status-color;
+                }
+            }
+            Text {
+                text: root.status;
+                font-size: 20px;
+                font-weight: 700;
+                color: Colors.ink;
+                vertical-alignment: center;
+            }
+            Rectangle { horizontal-stretch: 1; }
+            VerticalLayout {
+                alignment: center;
+                spacing: 1px;
+                max-width: 211px;
+                if root.detail != "" : Text {
+                    text: root.detail;
+                    color: Colors.muted;
+                    font-size: 14px;
+                    horizontal-alignment: right;
+                    overflow: elide;
+                }
+                if root.notice != "" : Text {
+                    text: root.notice;
+                    color: Colors.rust;
+                    font-size: 12px;
+                    horizontal-alignment: right;
+                    overflow: elide;
+                }
+            }
+        }
+
+        Rectangle { height: 1px; background: Colors.line; }
+        Rectangle { height: 13px; }
+
+        Text {
+            height: 24px;
+            text: "Movement";
+            color: Colors.ink;
+            font-size: 18px;
+            font-weight: 700;
+            vertical-alignment: center;
+        }
+        Rectangle { height: 10px; }
+
+        Rectangle {
+            height: 39px;
+            border-width: 1px;
+            border-color: Colors.border;
+            border-radius: 7px;
+
+            HorizontalLayout {
+                padding: 1px;
+                spacing: 0px;
+
+                Segment {
+                    text: "Micro";
+                    first: true;
+                    mode: 0;
+                    chosen: root.mode == 0;
+                    horizontal-stretch: 1;
+                    activated => { root.mode-chosen(0); }
+                }
+                Rectangle { width: 1px; background: Colors.line; }
+                Segment {
+                    text: "Back & forth";
+                    mode: 1;
+                    chosen: root.mode == 1;
+                    horizontal-stretch: 1;
+                    activated => { root.mode-chosen(1); }
+                }
+                Rectangle { width: 1px; background: Colors.line; }
+                Segment {
+                    text: "Circle";
+                    last: true;
+                    mode: 2;
+                    chosen: root.mode == 2;
+                    horizontal-stretch: 1;
+                    activated => { root.mode-chosen(2); }
+                }
+            }
+        }
+
+        Rectangle { height: 15px; }
+        SettingRow {
+            label: "Interval";
+            unit: "s";
+            minimum: 5;
+            maximum: 120;
+            step: 5;
+            value: root.interval;
+            chosen(value) => { root.interval-chosen(value); }
+        }
+        SettingRow {
+            label: "Distance";
+            unit: "px";
+            minimum: 1;
+            maximum: 50;
+            value: root.distance;
+            chosen(value) => { root.distance-chosen(value); }
+        }
+        Rectangle { height: 4px; }
+
+        LabeledToggle {
+            height: 62px;
+            label: "Pause on activity";
+            description: root.pause-on-activity
+                ? "Moves after " + root.idle-delay + " s without mouse or keyboard input."
+                : "Moves at each interval, even during your activity.";
+            checked: root.pause-on-activity;
+            activated => { root.activity-toggled(); }
+        }
+        Rectangle { height: 6px; }
+        Rectangle { height: 1px; background: Colors.line; }
+
+        HorizontalLayout {
+            height: 58px;
+            spacing: 0px;
+
+            if root.hotkey-available : HorizontalLayout {
+                spacing: 6px;
+                alignment: start;
+                cross-axis-self-alignment: center;
+                for key in root.shortcut-keys : Keycap {
+                    text: key;
+                    width: key == "Shift" ? 50px : key == "Ctrl" ? 42px : 34px;
+                    cross-axis-self-alignment: center;
+                }
+            }
+
+            if !root.hotkey-available : Text {
+                text: "Shortcut unavailable";
+                color: Colors.muted;
+                font-size: 13px;
+                vertical-alignment: center;
+            }
+
+            Rectangle { horizontal-stretch: 1; }
+
+            PrimaryButton {
+                width: 124px;
+                height: 38px;
+                cross-axis-self-alignment: center;
+                text: root.action;
+                pausing: root.pausing;
+                activated => { root.primary-action(); }
+            }
+        }
+    }
+}

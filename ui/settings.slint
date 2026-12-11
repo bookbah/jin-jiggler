@@ -1,0 +1,168 @@
+import { Colors, LabeledToggle, PrimaryButton, SecondaryButton, ValueSlider } from "controls.slint";
+
+export component SettingsWindow inherits Window {
+    in property <int> idle-delay;
+    in property <int> idle-default;
+    in property <int> idle-minimum;
+    in property <int> idle-maximum;
+    in property <int> idle-step;
+    in property <bool> show-tray-notice;
+    in property <string> notice;
+    in property <string> shortcut-text;
+    in property <bool> shortcut-recording;
+    in property <bool> shortcut-available;
+    in property <string> shortcut-feedback;
+    in property <bool> shortcut-feedback-error;
+
+    callback idle-delay-chosen(int);
+    callback tray-notice-toggled();
+    callback shortcut-recording-toggled();
+    callback defaults-restored();
+    callback dismissed();
+
+    title: "Jin Jiggler Settings";
+    icon: @image-url("../assets/jin-jiggler.png");
+    default-font-family: "Segoe UI";
+    background: Colors.paper;
+    width: 390px;
+
+    VerticalLayout {
+        padding: 16px;
+        spacing: 7px;
+
+        Text {
+            text: "Idle delay";
+            color: Colors.ink;
+            font-size: 18px;
+            font-weight: 700;
+        }
+
+        Text {
+            text: "With Pause on activity on, wait this long without mouse or keyboard input before moving.";
+            color: Colors.muted;
+            font-size: 14px;
+            wrap: word-wrap;
+        }
+
+        HorizontalLayout {
+            height: 34px;
+            spacing: 6px;
+
+            ValueSlider {
+                label: "Idle delay (seconds)";
+                minimum: root.idle-minimum;
+                maximum: root.idle-maximum;
+                step: root.idle-step;
+                value: root.idle-delay;
+                chosen(value) => { root.idle-delay-chosen(value); }
+            }
+
+            Text {
+                width: 58px;
+                text: root.idle-delay + " s";
+                color: Colors.ink;
+                font-size: 16px;
+                font-weight: 650;
+                horizontal-alignment: right;
+                vertical-alignment: center;
+            }
+        }
+
+        Text {
+            text: root.idle-minimum + "–" + root.idle-maximum + " s · Default " + root.idle-default + " s";
+            color: Colors.muted;
+            font-size: 13px;
+        }
+
+        Rectangle { height: 1px; background: Colors.line; }
+
+        Text {
+            text: "Global shortcut";
+            color: Colors.ink;
+            font-size: 18px;
+            font-weight: 700;
+        }
+
+        HorizontalLayout {
+            spacing: 8px;
+
+            Rectangle {
+                height: 36px;
+                horizontal-stretch: 1;
+                border-radius: 6px;
+                border-width: root.shortcut-recording ? 2px : 1px;
+                border-color: root.shortcut-recording ? Colors.rust : Colors.border;
+                background: root.shortcut-recording ? Colors.selected : #fffdf8;
+
+                Text {
+                    x: 10px;
+                    width: parent.width - 20px;
+                    height: parent.height;
+                    text: root.shortcut-recording ? "Press shortcut keys…" : root.shortcut-text;
+                    color: Colors.ink;
+                    font-size: 14px;
+                    vertical-alignment: center;
+                    overflow: elide;
+                }
+            }
+
+            PrimaryButton {
+                width: 84px;
+                height: 36px;
+                text: root.shortcut-recording ? "Cancel" : "Record";
+                accessible-label: root.shortcut-recording ? "Cancel shortcut recording" : "Record shortcut";
+                show-icon: false;
+                activated => { root.shortcut-recording-toggled(); }
+            }
+        }
+
+        Text {
+            text: root.shortcut-recording ? "Use Ctrl or Alt with A–Z, 0–9, or F1–F11. Esc cancels."
+                : root.shortcut-feedback != "" ? root.shortcut-feedback
+                : root.shortcut-available ? "Select Record, then press the key combination."
+                : "Current shortcut unavailable. Record another one.";
+            color: root.shortcut-feedback-error || (!root.shortcut-available && !root.shortcut-recording)
+                ? Colors.rust : Colors.muted;
+            font-size: 13px;
+            wrap: word-wrap;
+        }
+
+        Rectangle { height: 1px; background: Colors.line; }
+
+        LabeledToggle {
+            height: 50px;
+            label: "Show tray notification";
+            description: "Notify me when the window moves to the tray.";
+            checked: root.show-tray-notice;
+            activated => { root.tray-notice-toggled(); }
+        }
+
+        if root.notice != "" : Text {
+            text: root.notice;
+            color: Colors.rust;
+            font-size: 13px;
+            wrap: word-wrap;
+        }
+
+        HorizontalLayout {
+            spacing: 12px;
+
+            SecondaryButton {
+                width: 139px;
+                height: 38px;
+                text: "Restore defaults";
+                activated => { root.defaults-restored(); }
+            }
+
+            Rectangle { horizontal-stretch: 1; }
+
+            PrimaryButton {
+                width: 84px;
+                height: 38px;
+                text: "Done";
+                show-icon: false;
+                activated => { root.dismissed(); }
+            }
+        }
+    }
+}

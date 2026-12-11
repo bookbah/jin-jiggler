@@ -1,0 +1,37 @@
+export component JinTray inherits SystemTrayIcon {
+    icon: @image-url("../assets/jin-jiggler.png");
+    title: "Jin Jiggler";
+    tooltip: "Jin Jiggler · " + root.status-label;
+    in property <string> action-label: "Start";
+    in property <string> status-label: "Stopped";
+    callback open-window();
+    callback toggle-engine();
+    callback show-settings();
+    callback show-about();
+    callback exit-app();
+
+    clicked => { root.open-window(); }
+    Menu {
+        MenuItem {
+            title: "Open";
+            activated => { root.open-window(); }
+        }
+        MenuItem {
+            title: root.action-label;
+            activated => { root.toggle-engine(); }
+        }
+        MenuSeparator {}
+        MenuItem {
+            title: "Settings";
+            activated => { root.show-settings(); }
+        }
+        MenuItem {
+            title: "About Jin Jiggler";
+            activated => { root.show-about(); }
+        }
+        MenuItem {
+            title: "Exit";
+            activated => { root.exit-app(); }
+        }
+    }
+}
