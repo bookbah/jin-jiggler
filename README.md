@@ -50,7 +50,3 @@ cargo test --locked --target x86_64-pc-windows-msvc sendinput_moves_and_only_ext
 ## License
 
 The Jin Jiggler source code is available under the [MIT License](LICENSE). Dependencies are subject to their respective licenses.
-
-[![Made with Slint](https://raw.githubusercontent.com/slint-ui/slint/master/logo/MadeWithSlint-logo-whitebg.png)](https://slint.dev/)
-
-Display the attribution badge on the public distribution page under the [Slint Royalty-free License terms](https://slint.dev/terms-and-conditions).
